@@ -1,6 +1,14 @@
-# Serial Port Read and Write Application using Qt Creator
+# Qt Serial Port Read/Write
 
-## Installation Instructions
-* Install Qt Creator 5.12.3 or above (<https://www.qt.io/offline-installers>)
-* Open the serialRead file on one system and serial write file on another.
-* Connect their serial ports and run the respective application on both the systems.
+Two small Qt apps to test serial communication between two machines: one sends messages, the other receives and displays them.
+
+- `serialWrite` – sends data over the serial port
+- `serialRead` – detects available ports and shows incoming data
+
+## Tech
+C++, Qt 5, QSerialPort.
+
+## Run
+1. Open `serialWrite/serialGui.pro` on one machine and `serialRead/serialRead.pro` on the other in Qt Creator (5.12 or newer).
+2. Connect the two serial ports.
+3. Run both apps.
