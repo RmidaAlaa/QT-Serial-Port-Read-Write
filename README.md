@@ -1,45 +1,86 @@
 # Qt Serial Port Read/Write
 
-Two Qt applications to test serial communication between two devices: one sends data over a serial port, the other receives and displays it.
+> Two minimal Qt Widgets apps for testing a serial link: the writer opens every available port and sends "Hello World", the reader opens every available port and shows what arrives in a label.
 
-## Applications
+## Why this repo
 
-| App | Folder | Role |
-|-----|--------|------|
-| Serial Write | `serialWrite/` | Opens the available serial ports and sends a message |
-| Serial Read | `serialRead/` | Lists available ports, opens them and shows incoming data |
+Before building a full GUI on top of a serial device, it helps to check that the cable, the driver and the port settings work. These two small apps do just that with the Qt Serial Port module, and print each port's details (name, description, manufacturer, baud rate, data bits, stop bits, parity, flow control) to the debug console.
 
-Both apps log port information to the console: name, description, manufacturer, baud rate, data bits, stop bits, parity and flow control.
+## The two apps
 
-## Tech Stack
+| App | Folder | On start | When data arrives |
+|-----|--------|----------|-------------------|
+| Serial Write | `serialWrite/` (`serialGui.pro`) | Opens each available port read/write and writes `Hello World` once | Shows the bytes in the window label |
+| Serial Read | `serialRead/` (`serialRead.pro`) | Opens each available port read/write | `receiveMsg()` shows the bytes in the window label and the console |
 
-- C++
-- Qt 5 (Widgets, SerialPort)
+Both apps use the port's default settings (`QSerialPort` defaults: 9600 baud, 8 data bits, no parity, 1 stop bit, no flow control).
 
-## Project Structure
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph W["serialWrite app"]
+        WE["MainWindow()<br/>enumerate ports"] --> WO["QSerialPort::open<br/>(each port)"]
+        WO --> WW["write(&quot;Hello World&quot;)"]
+    end
+    subgraph R["serialRead app"]
+        RE["MainWindow()<br/>enumerate ports"] --> RO["QSerialPort::open<br/>(each port)"]
+        RO -- "readyRead signal" --> RM["receiveMsg()<br/>readAll → label"]
+    end
+    WW -- "serial cable / USB-serial adapters" --> RO
+```
+
+```mermaid
+sequenceDiagram
+    participant Rd as serialRead
+    participant L as Serial link
+    participant Wr as serialWrite
+    Note over Rd: start first, port opened, readyRead connected
+    Wr->>Wr: list ports, open each
+    Wr->>L: "Hello World"
+    L->>Rd: bytes
+    Rd->>Rd: readyRead → receiveMsg()
+    Rd->>Rd: label.setText(bytes)
+```
+
+## Tech stack
+
+- C++11, Qt 5 Widgets
+- Qt Serial Port (`QSerialPort`, `QSerialPortInfo`)
+- qmake projects, Qt Creator
+
+## Build and run
+
+Requirements: Qt 5.12 or newer with the **Qt Serial Port** module, and two serial ports linked together (two PCs with a null-modem cable, two USB-serial adapters cross-wired, or a virtual pair such as `socat` on Linux or com0com on Windows).
+
+1. Open `serialRead/serialRead.pro` in Qt Creator and run it.
+2. Open `serialWrite/serialGui.pro` in Qt Creator and run it.
+3. The reader window shows `Hello World`.
+
+From the command line:
+
+```bash
+cd serialRead && qmake && make && ./serialRead
+cd ../serialWrite && qmake && make && ./serialGui
+```
+
+## Limitations
+
+- Each app keeps a single global `QSerialPort*`, so when several ports exist, only the last one opened is read from in the slot.
+- The `.pro.user` files are Qt Creator settings from the original machine; Qt Creator recreates them if they don't match your kits.
+
+## Project structure
 
 ```
 ├── serialRead/
 │   ├── main.cpp
-│   ├── mainwindow.cpp/.h/.ui
+│   ├── mainwindow.cpp/.h/.ui   # Opens ports, receiveMsg() slot
 │   └── serialRead.pro
 └── serialWrite/
     ├── main.cpp
-    ├── mainwindow.cpp/.h/.ui
+    ├── mainwindow.cpp/.h/.ui   # Opens ports, writes "Hello World"
     └── serialGui.pro
 ```
-
-## Getting Started
-
-### Requirements
-- Qt 5.12 or newer with the **Qt Serial Port** module ([download](https://www.qt.io/offline-installers))
-- Two computers (or two ports) connected with a serial cable or USB-serial adapters
-
-### Run
-1. Open `serialWrite/serialGui.pro` in Qt Creator on the first machine.
-2. Open `serialRead/serialRead.pro` in Qt Creator on the second machine.
-3. Connect the two serial ports.
-4. Start the reader first, then the writer. The message appears in the reader.
 
 ## Author
 
